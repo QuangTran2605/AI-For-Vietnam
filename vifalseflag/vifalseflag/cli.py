@@ -1,4 +1,4 @@
-"""Command line: vifalseflag score | report | calc | rebuild-corpus."""
+"""Command line: vifalseflag score | report | calc | rebuild-corpus | export-docs."""
 from __future__ import annotations
 import argparse
 import json
@@ -42,6 +42,10 @@ def cmd_report(a):
     for path in a.csv_scores or []:
         extra = _read(path)  # doc_id,condition,ai_percent[,detector]
         extra["detector"] = extra.get("detector", os.path.splitext(os.path.basename(path))[0])
+        blank = int(extra.ai_percent.isna().sum())
+        if blank:
+            print(f"{path}: skipped {blank} row(s) with no ai_percent yet")
+            extra = extra.dropna(subset=["ai_percent"])
         pct = pd.concat([pct, extra[["doc_id", "condition", "detector", "ai_percent"]]], ignore_index=True)
     os.makedirs(a.out_dir, exist_ok=True)
     caps = tuple(int(c) for c in a.caps.split(","))
@@ -76,6 +80,12 @@ def cmd_rebuild(a):
     print(f"rebuilt {len(df)} passages; hash matches: {int(df.hash_ok.sum())}/{len(df)}")
 
 
+def cmd_export(a):
+    from .export import export_docs
+    sheet = export_docs(_read(a.docs), a.out_dir, a.format)
+    print(f"wrote {len(sheet)} files and score_sheet.csv to {a.out_dir}")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="vifalseflag", description="Audit AI-% detectors on Vietnamese text.")
     sp = p.add_subparsers(required=True)
@@ -98,6 +108,10 @@ def main(argv=None):
     b = sp.add_parser("rebuild-corpus", help="rebuild the human test set from FineWeb-2")
     b.add_argument("--manifest", default="data/manifest.csv"); b.add_argument("--out", default="human.parquet")
     b.set_defaults(f=cmd_rebuild)
+    e = sp.add_parser("export-docs", help="write documents as files to score by hand, plus a score sheet")
+    e.add_argument("--docs", required=True, help="doc_id,condition,text (csv, jsonl or parquet)")
+    e.add_argument("--out-dir", default="to_score"); e.add_argument("--format", choices=["docx", "txt"], default="docx")
+    e.set_defaults(f=cmd_export)
     a = p.parse_args(argv)
     a.f(a)
 

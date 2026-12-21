@@ -66,6 +66,8 @@ vifalseflag score --docs my_docs.csv --out segments.parquet   # my_docs.csv: doc
 vifalseflag report --seg segments.parquet --out-dir results --csv-scores my_tool.csv
 ```
 
+Với công cụ thương mại không có API (ví dụ KiemTraTaiLieu.vn): `vifalseflag export-docs --docs docs.parquet --out-dir to_score` tạo mỗi bài một tệp .docx và một bảng `score_sheet.csv` để ghi "tỉ lệ AI" bằng tay, rồi chạy `vifalseflag report --csv-scores <tệp>.csv`.
+
 `condition` nhận các giá trị `H_human`, `P_ai_polished`, `G_ai_generated`. Tệp CSV của công cụ khác cần các cột `doc_id,condition,ai_percent`.
 
 ### Khuyến nghị cho người soạn quy định
@@ -137,6 +139,18 @@ vifalseflag report --seg segments.parquet --out-dir results --csv-scores my_tool
 Runs on a laptop CPU (about 1 hour for 171 documents and 6 detectors). Python ≥ 3.10.
 
 No install needed for scores you already have: open [web/index.html](web/index.html) in a browser, type or paste each document's "AI %" (or load a CSV), and it shows the share over the cap, the verdict and the number of honest writers flagged. `vifalseflag report --csv-scores my_tool.csv` does the same from the command line.
+
+### Scoring a commercial tool by hand
+
+Web checkers such as KiemTraTaiLieu.vn have no API and are not automated here. To test one:
+
+```bash
+vifalseflag export-docs --docs docs.parquet --out-dir to_score   # one .docx per document + score_sheet.csv
+# upload each file to the tool, type the "AI %" it reports into score_sheet.csv, save it as <tool>.csv
+vifalseflag report --out-dir results_tool --csv-scores kiemtratailieu.csv
+```
+
+`docs.parquet` holds `doc_id,condition,text` (the rebuilt human passages plus your AI-polished and AI-written variants). Record the tool's name, plan and the date you scored, since tools change. Rows left blank are skipped, so a partly filled sheet still gives a report. Delete the uploaded files from the tool afterwards: the passages are third-party text.
 
 ### Layout
 

@@ -67,3 +67,25 @@ def test_report_from_csv_scores_only(tmp_path):
     v = pd.read_csv(tmp_path / "out" / "verdicts.csv")
     assert v.detector.iloc[0] == "my_tool" and v.human_over_cap.iloc[0] == 0.0
     assert "allowed AI polishing" in v.verdict.iloc[0]
+
+
+def test_export_docs_and_partial_sheet(tmp_path):
+    import zipfile
+    from vifalseflag.cli import main
+    rows = [(f"d{i}", c, f"Đoạn văn <{i}> & thử nghiệm.\nDòng hai.") for i in range(3)
+            for c in ("H_human", "P_ai_polished", "G_ai_generated")]
+    src = tmp_path / "docs.csv"
+    pd.DataFrame(rows, columns=["doc_id", "condition", "text"]).to_csv(src, index=False)
+    out = tmp_path / "to_score"
+    main(["export-docs", "--docs", str(src), "--out-dir", str(out)])
+    sheet = pd.read_csv(out / "score_sheet.csv")
+    assert len(sheet) == 9 and sheet.ai_percent.isna().all() and (out / "d0_H.docx").exists()
+    xml = zipfile.ZipFile(out / "d0_H.docx").read("word/document.xml").decode("utf-8")
+    assert "Đoạn văn &lt;0&gt; &amp; thử nghiệm." in xml and xml.count("<w:p>") == 2
+    # a half-filled sheet still gives a report on the rows that have scores
+    sheet.loc[sheet.condition == "H_human", "ai_percent"] = [0, 10, 50]
+    filled = tmp_path / "kiemtratailieu.csv"
+    sheet.to_csv(filled, index=False)
+    main(["report", "--out-dir", str(tmp_path / "rep"), "--csv-scores", str(filled)])
+    r = pd.read_csv(tmp_path / "rep" / "rates_over_cap.csv")
+    assert list(r.condition) == ["H_human"] and r.n.iloc[0] == 3 and r.over_30_k.iloc[0] == 1
