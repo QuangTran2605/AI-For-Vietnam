@@ -111,8 +111,9 @@ class Binoculars(Detector):
 
     @staticmethod
     def calibrate(human_scores: list[float], fpr: float = 0.01) -> float:
+        """Largest threshold that flags (score < threshold) at most ``fpr`` of the human scores."""
         xs = sorted(s for s in human_scores if not math.isnan(s))
-        k = max(0, int(math.floor(fpr * len(xs))) - 1)
+        k = int(math.floor(fpr * len(xs)))
         return xs[k] if xs else float("nan")
 
 
