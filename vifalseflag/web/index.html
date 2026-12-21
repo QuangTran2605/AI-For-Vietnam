@@ -3,144 +3,170 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ViFalseFlag: kiểm định công cụ "tỉ lệ AI" / audit an "AI %" detector</title>
+<title>ViFalseFlag: công cụ "tỉ lệ AI" nghi oan bao nhiêu người? / how many honest writers get flagged?</title>
 <style>
-  :root { --bg:#f9f9f9; --surface:#fff; --ink:#191919; --muted:#666; --line:#e7e7e7; --axis:#c2c2c2;
+  :root { --bg:#f9f9f9; --surface:#fff; --ink:#191919; --muted:#666; --line:#e7e7e7; --axis:#c2c2c2; --cell:#e2e2e2;
           --s1:#257de0; --s2:#f47230; --s3:#00b894; --good:#0aac23; --warn:#fbb315; --crit:#dc3c3d; --accent:#c2410c; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#0b0b0b; --surface:#191919; --ink:#efefef; --muted:#9c9c9c; --line:#303030; --axis:#474747;
+    :root { --bg:#0b0b0b; --surface:#191919; --ink:#efefef; --muted:#9c9c9c; --line:#303030; --axis:#474747; --cell:#3a3a3a;
             --s1:#338ced; --s2:#e76624; --s3:#00a888; --accent:#f18a59; }
   }
   * { box-sizing:border-box; }
-  body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
-  main { max-width:860px; margin:0 auto; padding:28px 20px 56px; }
-  h1 { font-size:1.55rem; margin:0 0 4px; line-height:1.25; }
-  h2 { font-size:1.05rem; margin:0 0 12px; }
-  h2 .n { display:inline-block; width:1.6em; height:1.6em; line-height:1.6em; text-align:center; border-radius:50%;
-          background:var(--ink); color:var(--surface); font-size:.85rem; margin-right:8px; }
-  .sub, .note { color:var(--muted); }
-  .sub { margin:0 0 22px; } .note { font-size:.9rem; margin:8px 0 0; }
+  body { margin:0; font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:760px; margin:0 auto; padding:28px 20px 56px; }
+  h1 { font-size:1.6rem; margin:0 0 6px; line-height:1.25; }
+  h2 { font-size:1.1rem; margin:0 0 10px; }
+  .sub { color:var(--muted); margin:0 0 20px; }
+  .note { color:var(--muted); font-size:.9rem; margin:8px 0 0; }
   .card { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:16px; }
-  label { display:block; font-weight:600; margin:12px 0 4px; }
-  label small { display:block; font-weight:400; color:var(--muted); }
-  input, textarea, select { width:100%; padding:9px 11px; font:inherit; color:var(--ink); background:var(--surface);
-          border:1px solid var(--axis); border-radius:8px; }
-  textarea { min-height:120px; font-family:ui-monospace,Consolas,monospace; font-size:.9rem; resize:vertical; }
-  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
-  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  @media (max-width:640px) { .grid3, .grid2 { grid-template-columns:1fr; } }
-  button { font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--axis); border-radius:8px;
-           padding:7px 14px; cursor:pointer; }
+  ol.how { margin:0; padding-left:1.3em; } ol.how li { margin:4px 0; }
+  .q { margin:16px 0 0; } .q:first-of-type { margin-top:4px; }
+  .q label { display:block; font-weight:600; margin-bottom:4px; }
+  .q small { display:block; color:var(--muted); font-size:.88rem; margin-bottom:4px; }
+  input, textarea, select { padding:9px 11px; font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--axis); border-radius:8px; }
+  input[type=number] { width:9em; font-size:1.1rem; font-weight:600; } input:disabled { background:var(--bg); }
+  .unit { margin-left:8px; color:var(--muted); }
+  textarea, select, input[type=text], input[type=file] { width:100%; }
+  textarea { min-height:110px; font-family:ui-monospace,Consolas,monospace; font-size:.9rem; resize:vertical; }
+  button { font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--axis); border-radius:8px; padding:7px 14px; cursor:pointer; }
   button:hover { border-color:var(--ink); }
-  .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
-  .tabs button[aria-selected="true"], .lang button[aria-pressed="true"] { background:var(--ink); color:var(--surface); border-color:var(--ink); }
-  .lang { float:right; } .lang button { padding:4px 10px; }
-  .count { font-size:.85rem; color:var(--muted); margin-top:3px; min-height:1.3em; }
-  .err { color:var(--crit); font-weight:600; margin-top:8px; }
-  .big { font-size:2.5rem; font-weight:700; color:var(--accent); line-height:1.1; }
-  .badge { display:inline-flex; align-items:center; gap:6px; font-weight:600; padding:3px 10px 3px 6px; border-radius:999px;
-           border:1px solid var(--line); white-space:nowrap; }
-  .badge i { display:inline-grid; place-items:center; width:1.25em; height:1.25em; border-radius:50%; color:#fff;
-             font-style:normal; font-size:.8rem; font-weight:700; }
-  .bad i { background:var(--crit); } .ok i { background:var(--good); } .nf i { background:var(--warn); color:#0b0b0b; }
-  table { width:100%; border-collapse:collapse; font-size:.93rem; }
+  button.primary, .tabs button[aria-selected="true"], .lang button[aria-pressed="true"] { background:var(--ink); color:var(--surface); border-color:var(--ink); }
+  .lang { float:right; } .lang button { padding:4px 10px; font-size:.9rem; }
+  details { margin-top:16px; border-top:1px solid var(--line); padding-top:12px; }
+  details.card { border-top:1px solid var(--line); padding-top:16px; margin-top:0; }
+  summary { cursor:pointer; font-weight:600; } summary small { font-weight:400; color:var(--muted); }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:4px 16px; } .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .pair > div, .grid3 > div { min-width:0; }
+  @media (max-width:640px) { .pair, .grid3 { grid-template-columns:1fr; } }
+  .err { color:var(--crit); font-weight:600; margin-top:10px; }
+  .badge { display:inline-flex; align-items:center; gap:6px; font-weight:600; padding:3px 10px 3px 6px; border-radius:999px; border:1px solid var(--line); white-space:nowrap; }
+  .badge i, .mark { display:inline-grid; place-items:center; width:1.25em; height:1.25em; border-radius:50%; color:#fff; font-style:normal; font-size:.8rem; font-weight:700; flex:none; }
+  .bad i, .mark.bad { background:var(--crit); } .ok i, .mark.ok { background:var(--good); } .nf i, .mark.nf { background:var(--warn); color:#0b0b0b; }
+  .big { font-size:1.9rem; font-weight:700; line-height:1.2; margin:12px 0 10px; } .big b { color:var(--accent); font-size:2.6rem; }
+  .dots { display:grid; grid-template-columns:repeat(20,1fr); gap:3px; max-width:520px; margin:0 0 6px; }
+  .dots span { aspect-ratio:1; border-radius:3px; background:var(--cell); } .dots span.on { background:var(--accent); }
+  .year { font-size:1.15rem; margin:14px 0 0; } .year b { color:var(--accent); }
+  ul.lines { list-style:none; padding:0; margin:14px 0 0; } ul.lines li { display:flex; gap:8px; align-items:baseline; margin:6px 0; }
+  .todo { background:var(--bg); border-radius:8px; padding:12px 14px; margin-top:16px; } .todo b { display:block; margin-bottom:2px; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 6px; }
+  .count { font-size:.85rem; color:var(--muted); min-height:1.3em; }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; }
   th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
   th { font-weight:600; color:var(--muted); font-size:.85rem; }
   td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
   tr.pick { cursor:pointer; } tr.pick:hover td { background:var(--bg); } tr.sel td:first-child { font-weight:700; }
   .dot { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; }
   .legend { display:flex; gap:16px; flex-wrap:wrap; font-size:.88rem; color:var(--muted); margin:4px 0 6px; }
+  h3 { font-size:1rem; margin:22px 0 8px; }
   svg text { font:12px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; fill:var(--muted); }
   svg text.v { fill:var(--ink); } svg .bar:hover, svg .bar:focus { opacity:.8; outline:none; }
-  #tip { position:fixed; pointer-events:none; background:var(--ink); color:var(--surface); padding:6px 10px; border-radius:6px;
-         font-size:.85rem; max-width:260px; display:none; z-index:5; }
-  [data-en] { display:none; } body.en [data-en] { display:revert; } body.en [data-vi] { display:none; }
-  .scroll { overflow-x:auto; } #chart svg { min-width:600px; display:block; } .grid3 > div, .grid2 > div { min-width:0; }
+  .scroll { overflow-x:auto; } #chart svg { min-width:600px; display:block; }
+  #tip { position:fixed; pointer-events:none; background:var(--ink); color:var(--surface); padding:6px 10px; border-radius:6px; font-size:.85rem; max-width:260px; display:none; z-index:5; }
+  body:not(.en) [data-en], body.en [data-vi] { display:none !important; }
   [hidden] { display:none !important; }
 </style>
 </head>
 <body>
 <main>
-  <div class="lang"><button id="bvi" aria-pressed="true">VI</button> <button id="ben" aria-pressed="false">EN</button></div>
-  <h1><span data-vi>Công cụ "tỉ lệ AI" này nghi oan bao nhiêu người viết trung thực?</span><span data-en>How many honest writers does this "AI %" detector wrongly flag?</span></h1>
-  <p class="sub"><span data-vi>Chạy công cụ trên các bài chắc chắn do người viết (ví dụ bài nộp trước 2022), nhập "tỉ lệ AI" của từng bài vào đây, rồi xem một mức trần sẽ gắn cờ bao nhiêu bài.</span><span data-en>Run the detector on documents you know are human-written (e.g. submitted before 2022), enter each document's "AI %" here, and see how many a cap would flag.</span></p>
+  <div class="lang"><button id="bvi" aria-pressed="true">Tiếng Việt</button> <button id="ben" aria-pressed="false">English</button></div>
+  <h1><span data-vi>Công cụ "tỉ lệ AI" nghi oan bao nhiêu người viết trung thực?</span><span data-en>How many honest writers does an "AI %" detector wrongly flag?</span></h1>
+  <p class="sub"><span data-vi>Trước khi đưa một công cụ phát hiện AI vào quy định, hãy thử nó trên bài chắc chắn do người viết. Trang này cho biết kết quả thử đó có ý nghĩa gì.</span><span data-en>Before a detector goes into a rule, test it on writing you know is human. This page tells you what that test means.</span></p>
 
   <section class="card">
-    <h2><span class="n">1</span><span data-vi>Nhập điểm của công cụ</span><span data-en>Enter the detector's scores</span></h2>
+    <h2><span data-vi>Cách làm, trong 3 bước</span><span data-en>How it works, in 3 steps</span></h2>
+    <ol class="how">
+      <li><span data-vi>Lấy 30 bài trở lên <b>nộp trước năm 2022</b> (trước khi có ChatGPT), nên chắc chắn do người viết.</span><span data-en>Take 30 or more documents <b>submitted before 2022</b> (before ChatGPT), so they are certainly human-written.</span></li>
+      <li><span data-vi>Cho từng bài qua công cụ và ghi lại "tỉ lệ AI" mà nó báo.</span><span data-en>Run each one through the detector and note the "AI %" it reports.</span></li>
+      <li><span data-vi>Đếm số bài bị chấm cao hơn mức trần, rồi điền vào bên dưới.</span><span data-en>Count how many scored above the cap, and fill in the form below.</span></li>
+    </ol>
+    <p style="margin:14px 0 0"><button class="primary" id="demo"><span data-vi>Chưa có số liệu? Xem một ví dụ thật</span><span data-en>No numbers yet? See a real example</span></button></p>
+  </section>
+
+  <section class="card">
+    <h2><span data-vi>Kết quả thử của bạn</span><span data-en>Your test</span></h2>
+    <div class="q"><label for="cap"><span data-vi>Trường định đặt trần "tỉ lệ AI" là bao nhiêu?</span><span data-en>What "AI %" cap is the rule going to set?</span></label>
+      <small data-vi>Bài bị công cụ chấm cao hơn mức này sẽ bị gắn cờ.</small><small data-en>A document scoring above this gets flagged.</small>
+      <input id="cap" type="number" min="0" max="99" value="30"><span class="unit">%</span></div>
+    <div class="q"><label for="tested"><span data-vi>Bạn đã thử bao nhiêu bài do người viết?</span><span data-en>How many human-written documents did you test?</span></label>
+      <input id="tested" type="number" min="1"><span class="unit"><span data-vi>bài</span><span data-en>documents</span></span></div>
+    <div class="q"><label for="flagged"><span data-vi>Trong đó, bao nhiêu bài bị chấm cao hơn <span class="capv">30</span>%?</span><span data-en>Of those, how many scored above <span class="capv">30</span>%?</span></label>
+      <input id="flagged" type="number" min="0"><span class="unit"><span data-vi>bài</span><span data-en>documents</span></span></div>
+    <div class="q"><label for="cohort"><span data-vi>Mỗi năm công cụ sẽ chấm khoảng bao nhiêu bài?</span><span data-en>About how many submissions will the detector check each year?</span></label>
+      <input id="cohort" type="number" min="1" value="5000"><span class="unit"><span data-vi>bài</span><span data-en>submissions</span></span></div>
+    <p class="note" id="fromAdv" hidden><span data-vi>Các số đếm đang được lấy từ điểm từng bài ở phần "Nâng cao" bên dưới.</span><span data-en>The counts are being taken from the per-document scores in "Advanced" below.</span></p>
+    <div class="err" id="err" role="alert"></div>
+
+    <details id="more">
+      <summary><span data-vi>Hai phép thử thêm</span><span data-en>Two more tests</span> <small><span data-vi>(không bắt buộc)</span><span data-en>(optional)</span></small></summary>
+      <div class="q"><label><span data-vi>Bài do người viết, chỉ nhờ AI sửa chính tả và câu chữ</span><span data-en>Human-written, with AI used only to fix spelling and wording</span></label>
+        <small data-vi>Nhiều quy định cho phép việc này. Công cụ có gắn cờ những bài như vậy không?</small><small data-en>Many rules allow this. Does the detector flag such documents?</small>
+        <div class="pair"><div><input id="pn" type="number" min="0"><span class="unit"><span data-vi>bài đã thử</span><span data-en>tested</span></span></div>
+          <div><input id="pk" type="number" min="0"><span class="unit"><span data-vi>bài trên <span class="capv">30</span>%</span><span data-en>above <span class="capv">30</span>%</span></span></div></div></div>
+      <div class="q"><label><span data-vi>Bài do AI viết hoàn toàn</span><span data-en>Fully AI-written documents</span></label>
+        <small data-vi>Để biết công cụ có thật sự bắt được bài do AI viết không.</small><small data-en>To see whether the detector catches AI writing at all.</small>
+        <div class="pair"><div><input id="gn" type="number" min="0"><span class="unit"><span data-vi>bài đã thử</span><span data-en>tested</span></span></div>
+          <div><input id="gk" type="number" min="0"><span class="unit"><span data-vi>bài trên <span class="capv">30</span>%</span><span data-en>above <span class="capv">30</span>%</span></span></div></div></div>
+    </details>
+  </section>
+
+  <section class="card" id="result" aria-live="polite">
+    <h2><span data-vi>Điều đó có nghĩa là</span><span data-en>What that means</span></h2>
+    <p class="note" id="empty"><span data-vi>Điền số bài đã thử và số bài bị gắn cờ ở trên để xem kết quả.</span><span data-en>Fill in how many documents you tested and how many were flagged to see the result.</span></p>
+    <div id="out" hidden>
+      <span class="badge" id="badge"><i></i><span></span></span>
+      <div class="big" id="big"></div>
+      <div class="dots" id="dots" role="img"></div>
+      <p class="note" id="dotsNote"></p>
+      <p class="year" id="year"></p>
+      <p class="note" id="unsure"></p>
+      <ul class="lines" id="lines"></ul>
+      <div class="todo"><b><span data-vi>Nên làm gì?</span><span data-en>What to do</span></b><span id="todo"></span></div>
+    </div>
+  </section>
+
+  <details class="card" id="adv">
+    <summary><span data-vi>Nâng cao: tôi có điểm của từng bài, hoặc muốn so sánh nhiều công cụ</span><span data-en>Advanced: I have each document's score, or want to compare detectors</span></summary>
+    <p class="note"><span data-vi>Dán "tỉ lệ AI" của từng bài, trang sẽ tự đếm cho mọi mức trần.</span><span data-en>Paste each document's "AI %" and the page counts for you at any cap.</span></p>
     <div class="tabs" role="tablist">
-      <button role="tab" id="tab-num" aria-selected="true"><span data-vi>Gõ hoặc dán số</span><span data-en>Type or paste numbers</span></button>
+      <button role="tab" id="tab-num" aria-selected="true"><span data-vi>Dán số</span><span data-en>Paste numbers</span></button>
       <button role="tab" id="tab-csv" aria-selected="false"><span data-vi>Tệp CSV</span><span data-en>CSV file</span></button>
-      <button id="example"><span data-vi>Xem ví dụ (kết quả v0.1)</span><span data-en>Load example (v0.1 results)</span></button>
+      <button id="example"><span data-vi>Ví dụ: 6 công cụ của bản v0.1</span><span data-en>Example: the 6 detectors of v0.1</span></button>
       <button id="clear"><span data-vi>Xoá</span><span data-en>Clear</span></button>
     </div>
-
     <div id="pane-num">
-      <label for="tool"><span data-vi>Tên công cụ</span><span data-en>Detector name</span></label>
-      <input id="tool" value="" placeholder="Công cụ A">
+      <div class="q"><label for="tool"><span data-vi>Tên công cụ</span><span data-en>Detector name</span></label><input id="tool" type="text" placeholder="Công cụ A"></div>
       <div class="grid3">
-        <div><label for="inH"><span data-vi>Bài do người viết</span><span data-en>Human-written</span><small data-vi>bắt buộc; mỗi dòng một "tỉ lệ AI"</small><small data-en>required; one "AI %" per line</small></label>
+        <div class="q"><label for="inH"><span data-vi>Bài do người viết</span><span data-en>Human-written</span></label><small data-vi>mỗi dòng một số</small><small data-en>one number per line</small>
           <textarea id="inH" placeholder="0&#10;12,5&#10;41"></textarea><div class="count" id="cH"></div></div>
-        <div><label for="inP"><span data-vi>Người viết, AI biên tập</span><span data-en>Human, AI-polished</span><small data-vi>không bắt buộc</small><small data-en>optional</small></label>
+        <div class="q"><label for="inP"><span data-vi>AI sửa câu chữ</span><span data-en>AI-polished</span></label><small data-vi>không bắt buộc</small><small data-en>optional</small>
           <textarea id="inP"></textarea><div class="count" id="cP"></div></div>
-        <div><label for="inG"><span data-vi>AI viết hoàn toàn</span><span data-en>Fully AI-written</span><small data-vi>không bắt buộc; để biết công cụ có bắt được AI không</small><small data-en>optional; shows whether the tool catches AI at all</small></label>
+        <div class="q"><label for="inG"><span data-vi>AI viết hoàn toàn</span><span data-en>AI-written</span></label><small data-vi>không bắt buộc</small><small data-en>optional</small>
           <textarea id="inG"></textarea><div class="count" id="cG"></div></div>
       </div>
     </div>
-
     <div id="pane-csv" hidden>
-      <label for="file"><span data-vi>Chọn tệp CSV</span><span data-en>Choose a CSV file</span>
-        <small><span data-vi>Cột:</span><span data-en>Columns:</span> <code>doc_id,condition,ai_percent[,detector]</code> · condition = <code>H_human</code>, <code>P_ai_polished</code>, <code>G_ai_generated</code></small></label>
-      <input id="file" type="file" accept=".csv,.tsv,.txt,text/csv">
-      <label for="paste"><span data-vi>hoặc dán nội dung CSV</span><span data-en>or paste CSV text</span></label>
-      <textarea id="paste" placeholder="doc_id,condition,ai_percent&#10;d001,H_human,12.5"></textarea>
+      <div class="q"><label for="file"><span data-vi>Chọn tệp CSV</span><span data-en>Choose a CSV file</span></label>
+        <small><span data-vi>Cột:</span><span data-en>Columns:</span> <code>doc_id,condition,ai_percent[,detector]</code> · condition = <code>H_human</code>, <code>P_ai_polished</code>, <code>G_ai_generated</code></small>
+        <input id="file" type="file" accept=".csv,.tsv,.txt,text/csv"></div>
+      <div class="q"><label for="paste"><span data-vi>hoặc dán nội dung CSV</span><span data-en>or paste CSV text</span></label>
+        <textarea id="paste" placeholder="doc_id,condition,ai_percent&#10;d001,H_human,12.5"></textarea></div>
     </div>
-    <p class="note" id="loaded" hidden><span data-vi>Đang hiển thị ví dụ: 6 công cụ miễn phí trên 57 đoạn văn bản của bản thí điểm v0.1.</span><span data-en>Showing the example: 6 free detectors on the 57 passages of the v0.1 pilot.</span></p>
-    <div class="err" id="err" role="alert"></div>
-  </section>
-
-  <section class="card">
-    <h2><span class="n">2</span><span data-vi>Quy định của trường</span><span data-en>Your rule</span></h2>
-    <div class="grid2">
-      <div><label for="cap"><span data-vi>Trần "tỉ lệ AI" (%)</span><span data-en>"AI %" cap (%)</span><small data-vi>bài có điểm cao hơn mức này bị gắn cờ</small><small data-en>documents scoring above this are flagged</small></label>
-        <input id="cap" type="number" min="0" max="99" value="30"></div>
-      <div><label for="cohort"><span data-vi>Số bài nộp mỗi năm</span><span data-en>Submissions checked per year</span><small data-vi>cùng loại và độ dài với bài đã thử</small><small data-en>of the same kind and length as those tested</small></label>
-        <input id="cohort" type="number" min="1" value="5000"></div>
-    </div>
-  </section>
-
-  <section class="card" id="empty">
-    <h2><span class="n">3</span><span data-vi>Kết quả</span><span data-en>Results</span></h2>
-    <p class="note"><span data-vi>Nhập ít nhất điểm của các bài do người viết để xem kết quả, hoặc bấm "Xem ví dụ".</span><span data-en>Enter at least the human-written scores to see results, or press "Load example".</span></p>
-  </section>
-
-  <div id="results" hidden aria-live="polite">
-    <section class="card">
-      <h2><span class="n">3</span><span data-vi>Kết quả</span><span data-en>Results</span></h2>
-      <div id="pickrow" hidden><label for="pick"><span data-vi>Công cụ</span><span data-en>Detector</span></label><select id="pick"></select></div>
-      <p style="margin:14px 0 6px"><span class="badge" id="badge"><i></i><span></span></span></p>
-      <div class="big" id="big"></div>
-      <div id="bigsub"></div>
-      <p class="note" id="rate"></p>
-      <p class="note" id="why"></p>
-    </section>
-
-    <section class="card">
-      <h2 id="capsTitle"></h2>
+    <div class="err" id="err2" role="alert"></div>
+    <div id="advOut" hidden>
+      <div class="q" id="pickrow" hidden><label for="pick"><span data-vi>Công cụ đang xem ở phần kết quả phía trên</span><span data-en>Detector shown in the result above</span></label><select id="pick"></select></div>
+      <h3 id="capsTitle"></h3>
       <div class="scroll"><table id="capsTable"></table></div>
       <p class="note" id="safe"></p>
-    </section>
-
-    <section class="card">
-      <h2 id="chartTitle"></h2>
+      <h3 id="chartTitle"></h3>
       <div class="legend" id="legend"></div>
       <div id="chart" class="scroll"></div>
       <div class="scroll"><table id="sumTable" style="margin-top:10px"></table></div>
       <p style="margin:14px 0 0"><button id="dl"><span data-vi>Tải bảng kết quả (CSV)</span><span data-en>Download results (CSV)</span></button></p>
-    </section>
-  </div>
+    </div>
+  </details>
 
-  <p class="note"><span data-vi><b>Cách đọc.</b> Ngưỡng an toàn đặt trước của ViFalseFlag: tối đa 2% bài do người viết và 10% bài được AI biên tập vượt trần, đồng thời bắt được ít nhất 50% bài do AI viết. Khoảng tin cậy 95% tính theo phương pháp Wilson. Kết quả chỉ đúng với loại văn bản, độ dài và công cụ bạn đã thử; bài dài hơn nhiều (ví dụ cả khoá luận) có thể cho tỉ lệ khác.</span><span data-en><b>How to read this.</b> ViFalseFlag's limits, fixed in advance: at most 2% of human and 10% of AI-polished documents over the cap, while catching at least 50% of AI-written ones. 95% intervals use the Wilson method. Results only hold for the kind of text, the length and the tool you tested; much longer documents (e.g. a full thesis) may behave differently.</span></p>
-  <p class="note"><span data-vi>Trang này chạy hoàn toàn trên máy bạn, không gửi dữ liệu đi đâu.</span><span data-en>This page runs entirely in your browser; nothing is sent anywhere.</span> ViFalseFlag · AI-For-Vietnam · MIT</p>
+  <p class="note"><span data-vi><b>Ghi chú.</b> Ngưỡng dùng để kết luận: tối đa 2% bài do người viết và 10% bài được AI sửa câu chữ bị gắn cờ, đồng thời bắt được ít nhất 50% bài do AI viết. Khoảng "có thể từ … đến …" là khoảng tin cậy 95% (phương pháp Wilson). Kết quả chỉ đúng với loại bài, độ dài và công cụ bạn đã thử. Trang này chạy hoàn toàn trên máy bạn, không gửi dữ liệu đi đâu.</span><span data-en><b>Notes.</b> Limits used for the verdict: at most 2% of human-written and 10% of AI-polished documents flagged, while catching at least 50% of AI-written ones. The "could be from … to …" range is a 95% confidence interval (Wilson method). Results only hold for the kind of document, the length and the detector you tested. This page runs entirely in your browser; nothing is sent anywhere.</span></p>
+  <p class="note">ViFalseFlag · AI-For-Vietnam · MIT</p>
 </main>
 <div id="tip" role="status"></div>
 <script>
@@ -153,7 +179,7 @@ const loc = () => en() ? 'en-US' : 'vi-VN';
 const int = x => Math.round(x).toLocaleString(loc());
 const pct = (x, d = 0) => (100 * x).toLocaleString(loc(), { minimumFractionDigits: d, maximumFractionDigits: d }) + '%';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const condName = c => ({ H: L('Người viết', 'Human'), P: L('Người viết, AI biên tập', 'Human, AI-polished'), G: L('AI viết hoàn toàn', 'Fully AI-written') }[c]);
+const condName = c => ({ H: L('Người viết', 'Human'), P: L('AI sửa câu chữ', 'AI-polished'), G: L('AI viết hoàn toàn', 'AI-written') }[c]);
 let tools = {}, sel = null, mode = 'num';
 
 function wilson(k, n) {
@@ -161,26 +187,89 @@ function wilson(k, n) {
   const c = (p + z * z / (2 * n)) / d, h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
   return [Math.max(0, c - h), Math.min(1, c + h)];
 }
-function stat(xs, cap) {
-  if (!xs.length) return null;
-  const k = xs.filter(x => x > cap).length, [lo, hi] = wilson(k, xs.length);
-  return { k, n: xs.length, p: k / xs.length, lo, hi };
-}
-function verdict(t, cap) {
-  const s = { H: stat(t.H, cap), P: stat(t.P, cap), G: stat(t.G, cap) }, why = [];
-  if (s.H.p > LIMIT.H) why.push(L('gắn cờ bài do người viết trung thực', 'flags honest human text'));
-  if (s.P && s.P.p > LIMIT.P) why.push(L('gắn cờ việc nhờ AI biên tập', 'flags allowed AI polishing'));
-  const nf = s.G && s.G.p < LIMIT.G;
-  if (nf) why.push(L('bỏ sót phần lớn bài do AI viết', 'misses most fully AI-written text'));
-  const miss = ['P', 'G'].filter(c => !s[c]).map(condName);
-  const unsafe = s.H.p > LIMIT.H || (s.P && s.P.p > LIMIT.P);
+const mk = (k, n) => { const [lo, hi] = wilson(k, n); return { k, n, p: k / n, lo, hi }; };
+const stat = (xs, cap) => xs.length ? mk(xs.filter(x => x > cap).length, xs.length) : null;
+function verdict(s) {
+  const unsafe = s.H.p > LIMIT.H || (s.P && s.P.p > LIMIT.P), nf = s.G && s.G.p < LIMIT.G;
   const kind = unsafe ? 'bad' : nf ? 'nf' : 'ok';
-  const label = { bad: L('Không an toàn ở mức trần này', 'Unsafe at this cap'), nf: L('Không phát hiện được AI', 'Does not detect AI'),
-                  ok: L('Trong ngưỡng đặt trước', 'Within the pre-set limits') }[kind];
-  return { s, kind, label, why, miss, icon: { bad: '✕', nf: '!', ok: '✓' }[kind] };
+  return { s, kind, icon: { bad: '✕', nf: '!', ok: '✓' }[kind],
+    label: { bad: L('Không an toàn ở mức trần này', 'Not safe at this cap'), nf: L('Không phát hiện được AI', 'Does not detect AI'),
+             ok: L('Chưa thấy vấn đề', 'No problem found so far') }[kind] };
 }
 
-// ---------- input ----------
+// ---------- simple form ----------
+const num = id => { const v = $(id).value.trim(); return v === '' ? null : Number(v); };
+function fromForm() {
+  const n = num('tested'), k = num('flagged'), out = { err: '' };
+  if (n === null || k === null) return out;
+  if (!(n >= 1) || k < 0 || !Number.isInteger(n) || !Number.isInteger(k)) { out.err = L('Hãy nhập số nguyên, số bài đã thử ít nhất là 1.', 'Please enter whole numbers, with at least 1 document tested.'); return out; }
+  if (k > n) { out.err = L('Số bài bị gắn cờ không thể lớn hơn số bài đã thử.', 'The number flagged cannot be larger than the number tested.'); return out; }
+  out.s = { H: mk(k, n) };
+  for (const [c, a, b] of [['P', 'pn', 'pk'], ['G', 'gn', 'gk']]) {
+    const nn = num(a), kk = num(b);
+    if (nn === null || kk === null) continue;
+    if (!(nn >= 1) || kk < 0 || kk > nn) { out.err = L('Kiểm tra lại các số ở phần "Hai phép thử thêm".', 'Please check the numbers under "Two more tests".'); continue; }
+    out.s[c] = mk(kk, nn);
+  }
+  return out;
+}
+
+function render() {
+  const cap = +$('cap').value, N = +$('cohort').value, names = Object.keys(tools), adv = names.length > 0;
+  document.querySelectorAll('.capv').forEach(e => e.textContent = isFinite(cap) ? cap : '');
+  ['tested', 'flagged', 'pn', 'pk', 'gn', 'gk'].forEach(id => $(id).disabled = adv);
+  $('fromAdv').hidden = !adv;
+  let cur = { err: '' };
+  if (!(cap >= 0 && cap < 100)) cur.err = L('Mức trần phải từ 0 đến 99.', 'The cap must be between 0 and 99.');
+  else if (adv) {
+    const t = tools[sel], s = { H: stat(t.H, cap), P: stat(t.P, cap), G: stat(t.G, cap) };
+    for (const [c, a, b] of [['H', 'tested', 'flagged'], ['P', 'pn', 'pk'], ['G', 'gn', 'gk']]) { $(a).value = s[c] ? s[c].n : ''; $(b).value = s[c] ? s[c].k : ''; }
+    if (s.P || s.G) $('more').open = true;
+    cur.s = Object.fromEntries(Object.entries(s).filter(e => e[1]));
+  } else cur = fromForm();
+  $('err').textContent = cur.err;
+  $('out').hidden = !cur.s; $('empty').hidden = !!cur.s;
+  if (cur.s) renderResult(verdict(cur.s), cap, N);
+  $('advOut').hidden = !adv;
+  if (adv && cap >= 0 && cap < 100) renderAdvanced(names, cap);
+}
+
+function renderResult(v, cap, N) {
+  const h = v.s.H, per = Math.round(100 * h.p), cohort = N > 0;
+  $('badge').className = 'badge ' + v.kind; $('badge').children[0].textContent = v.icon; $('badge').children[1].textContent = v.label;
+  const tiny = h.k > 0 && per === 0;
+  $('big').innerHTML = h.k === 0
+    ? L(`<b>0</b> trong ${h.n} bài thử bị gắn cờ oan`, `<b>0</b> of the ${h.n} test documents wrongly flagged`)
+    : L(`Khoảng <b>${tiny ? 'dưới 1' : per}</b> trong 100 bài trung thực bị gắn cờ oan`, `About <b>${tiny ? 'under 1' : per}</b> in 100 honest documents wrongly flagged`);
+  $('dots').innerHTML = Array.from({ length: 100 }, (_, i) => `<span${i < per ? ' class="on"' : ''}></span>`).join('');
+  $('dots').setAttribute('aria-label', L(`${per} trong 100 ô được tô màu`, `${per} of 100 squares filled`));
+  $('dotsNote').textContent = L(`Mỗi ô là một bài do người viết; ô màu là bài bị chấm trên ${cap}%. (Bạn thử ${h.n} bài, ${h.k} bài bị gắn cờ = ${pct(h.p, 1)}.)`,
+                                `Each square is a human-written document; filled squares scored above ${cap}%. (You tested ${h.n}, ${h.k} were flagged = ${pct(h.p, 1)}.)`);
+  $('year').innerHTML = cohort ? L(`Với ${int(N)} bài mỗi năm: khoảng <b>${int(N * h.p)} người viết trung thực</b> bị nghi oan.`,
+                                   `With ${int(N)} submissions a year: about <b>${int(N * h.p)} honest writers</b> wrongly suspected.`) : '';
+  $('unsure').textContent = L(`Vì mới thử ${h.n} bài nên con số này chưa chắc chắn: tỉ lệ thật có thể từ ${pct(h.lo)} đến ${pct(h.hi)}`,
+                              `Because only ${h.n} documents were tested, this is uncertain: the true rate could be from ${pct(h.lo)} to ${pct(h.hi)}`) +
+    (cohort ? L(`, tức khoảng ${int(N * h.lo)} đến ${int(N * h.hi)} người mỗi năm.`, `, or about ${int(N * h.lo)} to ${int(N * h.hi)} people a year.`) : '.') +
+    (h.n < 30 ? L(' Nên thử ít nhất 30 bài.', ' Try to test at least 30 documents.') : '');
+  const li = (ok, text) => `<li><span class="mark ${ok ? 'ok' : 'bad'}">${ok ? '✓' : '✕'}</span><span>${text}</span></li>`;
+  let lines = li(h.p <= LIMIT.H, L(`Bài do người viết: ${h.k}/${h.n} bị gắn cờ (${pct(h.p)}). Mức chấp nhận được: tối đa 2%.`, `Human-written: ${h.k} of ${h.n} flagged (${pct(h.p)}). Acceptable: at most 2%.`));
+  if (v.s.P) lines += li(v.s.P.p <= LIMIT.P, L(`Bài chỉ nhờ AI sửa câu chữ: ${v.s.P.k}/${v.s.P.n} bị gắn cờ (${pct(v.s.P.p)}). Mức chấp nhận được: tối đa 10%.`,
+                                               `AI-polished only: ${v.s.P.k} of ${v.s.P.n} flagged (${pct(v.s.P.p)}). Acceptable: at most 10%.`));
+  if (v.s.G) lines += li(v.s.G.p >= LIMIT.G, L(`Bài do AI viết: bắt được ${v.s.G.k}/${v.s.G.n} (${pct(v.s.G.p)}). Cần bắt được ít nhất 50%.`,
+                                               `AI-written: ${v.s.G.k} of ${v.s.G.n} caught (${pct(v.s.G.p)}). It should catch at least 50%.`));
+  $('lines').innerHTML = lines;
+  $('todo').textContent = {
+    bad: L('Đừng dùng mức trần này làm căn cứ kỷ luật. Với công cụ này, điểm "tỉ lệ AI" chỉ nên là lý do để trao đổi với người viết, không phải bằng chứng.',
+           'Do not use this cap as grounds for discipline. With this detector, an "AI %" score should only be a reason to talk with the writer, never proof.'),
+    nf: L('Công cụ này bỏ sót phần lớn bài do AI viết, nên điểm của nó không cho biết gì nhiều. Hãy tìm công cụ khác hoặc cách đánh giá khác.',
+          'This detector misses most AI-written text, so its score tells you little. Look for another tool or another way to assess.'),
+    ok: L('Kết quả thử chưa cho thấy vấn đề', 'The test shows no problem so far') +
+        (h.hi > LIMIT.H ? L(`, nhưng với ${h.n} bài thì tỉ lệ nghi oan thật vẫn có thể lên tới ${pct(h.hi)}. Hãy thử thêm bài trước khi quyết định.`,
+                            `, but with ${h.n} documents the true false-flag rate could still be as high as ${pct(h.hi)}. Test more before deciding.`) : '.') +
+        (v.s.P && v.s.G ? '' : L(' Nên làm cả hai phép thử thêm.', ' Run the two extra tests as well.')) }[v.kind];
+}
+
+// ---------- advanced: per-document scores ----------
 function parseNums(text) {
   const out = []; let bad = 0;
   for (const tok of text.split(/[\s;]+/)) {
@@ -191,13 +280,12 @@ function parseNums(text) {
   return { out, bad };
 }
 function readNumbers() {
-  $('loaded').hidden = true;
   const t = {}; let bad = 0;
   for (const c of CONDS) {
     const r = parseNums($('in' + c).value); t[c] = r.out; bad += r.bad;
     $('c' + c).textContent = r.out.length ? L(`${r.out.length} bài`, `${r.out.length} documents`) : '';
   }
-  $('err').textContent = bad ? L(`Bỏ qua ${bad} giá trị không phải số từ 0 đến 100.`, `Ignored ${bad} value(s) that are not numbers from 0 to 100.`) : '';
+  $('err2').textContent = bad ? L(`Bỏ qua ${bad} giá trị không phải số từ 0 đến 100.`, `Ignored ${bad} value(s) that are not numbers from 0 to 100.`) : '';
   tools = t.H.length ? { [$('tool').value.trim() || L('Công cụ A', 'Detector A')]: t } : {};
 }
 function condKey(v) {
@@ -205,14 +293,14 @@ function condKey(v) {
   return /^(h$|h_|human)/.test(v) ? 'H' : /^(p$|p_|polish|ai[-_ ]?polish)/.test(v) ? 'P' : /^(g$|g_|gen|ai[-_ ]?(gen|writ))/.test(v) ? 'G' : null;
 }
 function readCsv(text, fallbackName) {
-  tools = {}; $('err').textContent = ''; $('loaded').hidden = true;
+  tools = {}; $('err2').textContent = '';
   const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
   if (lines.length < 2) return;
   const delim = [';', '\t', ','].find(d => lines[0].includes(d)) || ',';
   const cells = l => l.split(delim).map(s => s.trim().replace(/^"|"$/g, ''));
   const head = cells(lines[0]).map(s => s.toLowerCase());
   const ic = head.indexOf('condition'), ia = head.indexOf('ai_percent'), idt = head.indexOf('detector');
-  if (ic < 0 || ia < 0) { $('err').textContent = L('Tệp cần có các cột "condition" và "ai_percent".', 'The file needs "condition" and "ai_percent" columns.'); return; }
+  if (ic < 0 || ia < 0) { $('err2').textContent = L('Tệp cần có các cột "condition" và "ai_percent".', 'The file needs "condition" and "ai_percent" columns.'); return; }
   let bad = 0;
   for (const l of lines.slice(1)) {
     const r = cells(l), c = condKey(r[ic] || '');
@@ -223,56 +311,33 @@ function readCsv(text, fallbackName) {
     (tools[name] ||= { H: [], P: [], G: [] })[c].push(x);
   }
   for (const k of Object.keys(tools)) if (!tools[k].H.length) delete tools[k];
-  if (bad) $('err').textContent = L(`Bỏ qua ${bad} dòng không đọc được.`, `Ignored ${bad} row(s) that could not be read.`);
-  else if (!Object.keys(tools).length) $('err').textContent = L('Không tìm thấy bài do người viết (H_human) trong tệp.', 'No human-written (H_human) rows found.');
+  if (bad) $('err2').textContent = L(`Bỏ qua ${bad} dòng không đọc được.`, `Ignored ${bad} row(s) that could not be read.`);
+  else if (!Object.keys(tools).length) $('err2').textContent = L('Không tìm thấy bài do người viết (H_human) trong tệp.', 'No human-written (H_human) rows found.');
 }
 function refresh() {
-  if (mode === 'num') readNumbers();
   if (!(sel in tools)) sel = Object.keys(tools)[0] || null;
   render();
 }
 
-// ---------- output ----------
-function render() {
-  const names = Object.keys(tools), cap = +$('cap').value, N = +$('cohort').value;
-  const ok = names.length && cap >= 0 && cap < 100 && N > 0;
-  $('results').hidden = !ok; $('empty').hidden = !!ok;
-  if (!ok) return;
-  const all = Object.fromEntries(names.map(n => [n, verdict(tools[n], cap)]));
-  const v = all[sel], h = v.s.H;
-
+function renderAdvanced(names, cap) {
+  const all = Object.fromEntries(names.map(n => [n, verdict(Object.fromEntries(CONDS.map(c => [c, stat(tools[n][c], cap)])))]));
   $('pickrow').hidden = names.length < 2;
   $('pick').innerHTML = names.map(n => `<option${n === sel ? ' selected' : ''}>${esc(n)}</option>`).join('');
-  $('badge').className = 'badge ' + v.kind; $('badge').children[0].textContent = v.icon; $('badge').children[1].textContent = v.label;
-  $('big').textContent = `≈ ${int(N * h.p)}`;
-  $('bigsub').textContent = L(`người viết trung thực bị gắn cờ trong ${int(N)} bài nộp mỗi năm (khoảng hợp lý ${int(N * h.lo)} đến ${int(N * h.hi)}).`,
-                              `honest writers flagged out of ${int(N)} submissions a year (plausible range ${int(N * h.lo)} to ${int(N * h.hi)}).`);
-  $('rate').textContent = L(`${sel}: ${h.k}/${h.n} bài do người viết có "tỉ lệ AI" trên ${cap}% = ${pct(h.p, 1)} (KTC 95%: ${pct(h.lo, 1)} đến ${pct(h.hi, 1)}).`,
-                            `${sel}: ${h.k} of ${h.n} human-written documents scored above ${cap}% = ${pct(h.p, 1)} (95% CI ${pct(h.lo, 1)} to ${pct(h.hi, 1)}).`);
-  let why = v.why.length ? L('Lý do: ', 'Why: ') + v.why.join('; ') + '.' : '';
-  if (v.kind === 'ok' && h.hi > LIMIT.H) why += L(` Lưu ý: với ${h.n} bài đã thử, tỉ lệ thật vẫn có thể lên tới ${pct(h.hi, 1)}; hãy thử thêm bài.`,
-                                                   ` Note: with ${h.n} documents tested the true rate could still be as high as ${pct(h.hi, 1)}; test more documents.`);
-  if (v.miss.length) why += L(` Chưa đánh giá: ${v.miss.join(', ')}.`, ` Not assessed: ${v.miss.join(', ')}.`);
-  $('why').textContent = why.trim();
-
-  // caps table
   const caps = [...new Set([20, 30, 50, cap])].sort((a, b) => a - b), t = tools[sel];
-  $('capsTitle').textContent = L(`${sel}: tỉ lệ bài vượt các mức trần`, `${sel}: share of documents above each cap`);
+  $('capsTitle').textContent = L(`${sel}: số bài vượt từng mức trần`, `${sel}: documents above each cap`);
   $('capsTable').innerHTML = `<tr><th>${L('Loại bài', 'Documents')}</th>` + caps.map(c => `<th class="num">${L('trần', 'cap')} ${c}%</th>`).join('') + '</tr>' +
-    CONDS.filter(c => t[c].length).map(c => `<tr><td>${condName(c)} (n = ${t[c].length})</td>` + caps.map(cp => {
+    CONDS.filter(c => t[c].length).map(c => `<tr><td>${condName(c)} (${t[c].length})</td>` + caps.map(cp => {
       const s = stat(t[c], cp); return `<td class="num">${cp === cap ? '<b>' : ''}${s.k}/${s.n} = ${pct(s.p)}${cp === cap ? '</b>' : ''}</td>`; }).join('') + '</tr>').join('');
   const H = [...t.H].sort((a, b) => a - b);
   if (H.length > 1) {
-    const sc = H[H.length - 2], g = t.G.length ? stat(t.G, sc) : null, p = t.P.length ? stat(t.P, sc) : null, scs = sc.toLocaleString(loc(), { maximumFractionDigits: 0 });
+    const sc = H[H.length - 2], g = stat(t.G, sc), p = stat(t.P, sc), scs = sc.toLocaleString(loc(), { maximumFractionDigits: 0 });
     $('safe').textContent = sc >= 100
       ? L('Không có mức trần nào giữ số bài do người viết bị gắn cờ ở mức tối đa 1 bài.', 'No cap keeps the number of flagged human documents to 1 or fewer.')
       : L(`Để gắn cờ nhiều nhất 1 trong ${H.length} bài do người viết, trần phải khoảng ${scs}%.`, `To flag at most 1 of the ${H.length} human documents, the cap would have to be about ${scs}%.`) +
-        (p ? L(` Ở mức đó vẫn có ${pct(p.p)} bài được AI biên tập bị gắn cờ`, ` At that cap ${pct(p.p)} of AI-polished documents are still flagged`) + (g ? '' : '.') : '') +
+        (p ? L(` Ở mức đó vẫn có ${pct(p.p)} bài được AI sửa câu chữ bị gắn cờ`, ` At that cap ${pct(p.p)} of AI-polished documents are still flagged`) + (g ? '' : '.') : '') +
         (g ? (p ? L(' và ', ' and ') : L(' Ở mức đó ', ' At that cap ')) + L(`công cụ bỏ sót ${pct(1 - g.p)} bài do AI viết.`, `the tool misses ${pct(1 - g.p)} of AI-written documents.`) : '');
   } else $('safe').textContent = '';
-
-  // chart + summary table
-  $('chartTitle').textContent = L(`Tỉ lệ bài có "tỉ lệ AI" trên ${cap}%`, `Share of documents scoring above ${cap}%`);
+  $('chartTitle').textContent = L(`So sánh: tỉ lệ bài bị chấm trên ${cap}%`, `Comparison: share of documents scoring above ${cap}%`);
   $('legend').innerHTML = CONDS.map((c, i) => `<span><span class="dot" style="background:var(--s${i + 1})"></span>${condName(c)}</span>`).join('') +
     `<span>├─┤ ${L('khoảng tin cậy 95%', '95% interval')}</span>`;
   drawChart(names, all, cap);
@@ -316,7 +381,7 @@ function drawChart(names, all, cap) {
 function download() {
   const cap = +$('cap').value, rows = [['detector', 'condition', 'cap', 'n', 'over_cap', 'share', 'ci95_low', 'ci95_high', 'verdict']];
   const full = { H: 'H_human', P: 'P_ai_polished', G: 'G_ai_generated' };
-  for (const n of Object.keys(tools)) { const v = verdict(tools[n], cap);
+  for (const n of Object.keys(tools)) { const v = verdict(Object.fromEntries(CONDS.map(c => [c, stat(tools[n][c], cap)])));
     for (const c of CONDS) if (v.s[c]) { const s = v.s[c]; rows.push([n, full[c], cap, s.n, s.k, s.p.toFixed(4), s.lo.toFixed(4), s.hi.toFixed(4), v.label]); } }
   const csv = rows.map(r => r.map(x => /[",\n]/.test(x) ? `"${String(x).replace(/"/g, '""')}"` : x).join(',')).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv' }));
@@ -324,22 +389,27 @@ function download() {
 }
 
 // ---------- wiring ----------
+function clearAdv() { ['inH', 'inP', 'inG', 'paste', 'tool'].forEach(id => $(id).value = ''); $('file').value = ''; $('err2').textContent = '';
+  CONDS.forEach(c => $('c' + c).textContent = ''); tools = {}; sel = null; }
 function setMode(m) { mode = m; $('pane-num').hidden = m !== 'num'; $('pane-csv').hidden = m !== 'csv';
   $('tab-num').setAttribute('aria-selected', m === 'num'); $('tab-csv').setAttribute('aria-selected', m === 'csv'); }
-$('tab-num').onclick = () => { setMode('num'); refresh(); };
+$('tab-num').onclick = () => { setMode('num'); readNumbers(); refresh(); };
 $('tab-csv').onclick = () => { setMode('csv'); readCsv($('paste').value, 'my_tool'); refresh(); };
-['tool', 'inH', 'inP', 'inG', 'cap', 'cohort'].forEach(id => $(id).addEventListener('input', refresh));
+['cap', 'cohort', 'tested', 'flagged', 'pn', 'pk', 'gn', 'gk'].forEach(id => $(id).addEventListener('input', render));
+['tool', 'inH', 'inP', 'inG'].forEach(id => $(id).addEventListener('input', () => { readNumbers(); refresh(); }));
 $('paste').addEventListener('input', () => { readCsv($('paste').value, 'my_tool'); refresh(); });
 $('file').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return;
   readCsv(await f.text(), f.name.replace(/\.[^.]+$/, '')); refresh(); });
-$('example').onclick = () => { setMode('csv'); $('paste').value = ''; $('file').value = ''; $('err').textContent = '';
-  tools = JSON.parse(JSON.stringify(EXAMPLE)); sel = Object.keys(tools)[0]; refresh(); $('loaded').hidden = false; };
-$('clear').onclick = () => { ['inH', 'inP', 'inG', 'paste', 'tool'].forEach(id => $(id).value = ''); $('file').value = ''; tools = {}; sel = null; setMode('num'); refresh(); };
+$('example').onclick = () => { clearAdv(); setMode('csv'); tools = JSON.parse(JSON.stringify(EXAMPLE)); refresh(); };
+$('clear').onclick = () => { clearAdv(); setMode('num'); ['tested', 'flagged', 'pn', 'pk', 'gn', 'gk'].forEach(id => $(id).value = ''); refresh(); };
+$('demo').onclick = () => { clearAdv(); setMode('num'); $('cap').value = 30; $('cohort').value = 5000;
+  const d = { tested: 57, flagged: 7, pn: 57, pk: 24, gn: 57, gk: 57 }; for (const k in d) $(k).value = d[k];
+  $('more').open = true; refresh(); $('result').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 $('pick').onchange = e => { sel = e.target.value; render(); };
 $('dl').onclick = download;
 function setLang(e) { document.body.classList.toggle('en', e); document.documentElement.lang = e ? 'en' : 'vi';
   $('ben').setAttribute('aria-pressed', e); $('bvi').setAttribute('aria-pressed', !e);
-  $('tool').placeholder = L('Công cụ A', 'Detector A'); refresh(); }
+  $('tool').placeholder = L('Công cụ A', 'Detector A'); if (mode === 'num' && Object.keys(tools).length) readNumbers(); refresh(); }
 $('ben').onclick = () => setLang(true); $('bvi').onclick = () => setLang(false);
 refresh();
 </script>
