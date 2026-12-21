@@ -68,6 +68,7 @@ A document's **AI %** is the share of its words in 120-word segments that a dete
 - The ICTU-branded demo listed in the plan turned out to be a student graduation project, not a university deployment; we describe it that way.
 - Which output class means "AI" was confirmed for each classifier on the calibration set (generic news vs AI-written news) before scoring the test set. The 4-class model scored AI-written news *lower* than human news there; we still used it as its own demo code defines the classes.
 - Target n was ≥ 50; we reached 57.
+- Added after publication: the Binoculars threshold (0.8005) was set before a fix to `Binoculars.calibrate`. For 120 calibration passages the earlier version returned the lowest calibration score, which flags 0 of 120 rather than the planned 1%. The calibration scores were not kept, so the threshold could not be recomputed and the Binoculars row has not been re-scored. A corrected threshold would be slightly higher and would flag somewhat more text in all three conditions.
 
 ## Reproduce
 
