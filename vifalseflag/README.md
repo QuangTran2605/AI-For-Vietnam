@@ -52,7 +52,7 @@ Với các công cụ đã thử, điểm "tỉ lệ AI" chỉ nên là lý do �
 2. **Tạo bản do AI biên tập và bản do AI viết** bằng bất kỳ mô hình nào, với lời nhắc cố định.
 3. **Chấm điểm** bằng các công cụ mở, hoặc **nhập điểm từ công cụ thương mại** qua tệp CSV (không tự động hoá trái điều khoản của nhà cung cấp).
 4. **Báo cáo theo đúng đơn vị của quy định**: bao nhiêu % bài vượt trần 20/30/50%, kèm khoảng tin cậy, kết luận đạt/không đạt, và mức trần cần thiết để gần như không nghi oan ai.
-5. **Máy tính số người bị nghi oan** chạy ngay trên trình duyệt: [web/calculator.html](web/calculator.html).
+5. **Trang kiểm định chạy ngay trên trình duyệt**, không cần cài đặt: mở [web/index.html](web/index.html), gõ hoặc dán "tỉ lệ AI" của từng bài (hoặc nạp tệp CSV) để xem tỉ lệ vượt trần, kết luận và số người bị nghi oan. Bản rút gọn chỉ tính số người: [web/calculator.html](web/calculator.html).
 
 Nhà trường có thể chạy cùng quy trình trên văn bản của chính mình (bài nộp trước 2022) để kiểm tra công cụ định mua.
 
@@ -136,6 +136,8 @@ vifalseflag report --seg segments.parquet --out-dir results --csv-scores my_tool
 
 Runs on a laptop CPU (about 1 hour for 171 documents and 6 detectors). Python ≥ 3.10.
 
+No install needed for scores you already have: open [web/index.html](web/index.html) in a browser, type or paste each document's "AI %" (or load a CSV), and it shows the share over the cap, the verdict and the number of honest writers flagged. `vifalseflag report --csv-scores my_tool.csv` does the same from the command line.
+
 ### Layout
 
 ```
@@ -143,7 +145,7 @@ vifalseflag/     the package (segmenting, detectors, scoring, statistics, report
 data/            manifest of the 57 human passages (ids, URLs, crawl dates, SHA-256), no text
 results/         per-document AI % (no text), rates over caps, verdicts, chart
 scripts/         how the corpus was found in FineWeb-2
-web/             browser calculator
+web/             browser audit page (index.html) and the simple calculator
 tests/           unit tests (pytest)
 ```
 
