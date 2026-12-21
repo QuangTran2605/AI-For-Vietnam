@@ -10,7 +10,7 @@ Trước ngày 30/6/2027, các trường đại học phải ban hành quy đị
 
 6 công cụ phát hiện AI miễn phí hỗ trợ tiếng Việt, thử trên 57 đoạn luận văn, báo cáo và bài báo **viết trước khi có ChatGPT** (lưu trữ web 2014–2021):
 
-- Công cụ tốt nhất vẫn chấm **7/57 bài do người viết (12%) là "trên 30% AI"**. Với 5.000 khoá luận mỗi năm, đó là khoảng **600 sinh viên trung thực bị nghi oan**.
+- Công cụ tốt nhất vẫn chấm **7/57 bài do người viết (12%) là "trên 30% AI"**. Với 5.000 bài nộp dài cỡ này (khoảng 500 từ) mỗi năm, đó là khoảng **600 người viết trung thực bị nghi oan**.
 - Khi chỉ nhờ AI **sửa chính tả và câu chữ** (việc nhiều quy định cho phép), tỉ lệ bị gắn cờ tăng lên **42%**.
 - Ba trong sáu công cụ gắn cờ **gần như mọi bài** do người viết.
 - Không công cụ nào đạt ngưỡng an toàn đặt trước (≤ 2% bài do người viết, ≤ 10% bài được AI biên tập).
@@ -76,7 +76,7 @@ vifalseflag report --seg segments.parquet --out-dir results --csv-scores my_tool
 
 ### Giới hạn
 
-v0.1 là bản thí điểm 57 đoạn văn bản, chỉ với công cụ miễn phí; chưa thử Turnitin (không hỗ trợ tiếng Việt) hay phần mềm thương mại trong nước. Bản biên tập và bản viết mới do một mô hình AI tạo ra. Xem đầy đủ trong RESULTS.md.
+v0.1 là bản thí điểm 57 đoạn văn bản (mỗi đoạn khoảng 500 từ, tức khoảng 5 phân đoạn), chỉ với công cụ miễn phí; tỉ lệ vượt trần của một khoá luận dài đầy đủ có thể khác và chưa được đo. 28 trong 57 đoạn lấy từ các trang thẻ (tag) của tailieu.vn, nơi một trang liệt kê nhiều tài liệu; chưa thử Turnitin (không hỗ trợ tiếng Việt) hay phần mềm thương mại trong nước. Bản biên tập và bản viết mới do một mô hình AI tạo ra. Xem đầy đủ trong RESULTS.md.
 
 ---
 
@@ -91,7 +91,7 @@ Vietnamese universities must publish AI-use rules by 30 June 2027. Some drafts c
 
 6 free detectors that claim Vietnamese support, run on 57 thesis, report and journal passages **written before ChatGPT** (web captures from 2014–2021):
 
-- The best detector still put **7 of 57 human passages (12%) above a 30% AI cap**. At 5,000 theses a year, that is about **600 honest students** flagged.
+- The best detector still put **7 of 57 human passages (12%) above a 30% AI cap**. At 5,000 submissions of this length (about 500 words) a year, that is about **600 honest writers** flagged.
 - Asking an AI only to **fix grammar and wording**, a use many rules allow, raised that to **42%**.
 - Three of the six detectors flagged **almost every** human passage.
 - No detector met the limits fixed in advance (≤ 2% of human, ≤ 10% of AI-polished documents over the cap, while catching ≥ 50% of AI-written ones).
@@ -114,7 +114,7 @@ For the tools tested so far, an "AI %" score should only ever be a reason to tal
 
 | Part | v0.1 |
 |---|---|
-| Human set (H) | 57 Vietnamese academic passages, avg. 517 words, Common Crawl 2014–2021 via FineWeb-2; ids, URLs and SHA-256 hashes in `data/manifest.csv` |
+| Human set (H) | 57 Vietnamese academic passages (28 of them from tailieu.vn tag pages), avg. 517 words, Common Crawl 2014–2021 via FineWeb-2; ids, URLs and SHA-256 hashes in `data/manifest.csv` |
 | AI-polished (P) | each H passage polished with a fixed prompt (`vifalseflag/prompts.py`) |
 | AI-written (G) | same topic and length, written from the first sentence only |
 | Unit | document "AI %" = share of words in flagged 120-word segments |

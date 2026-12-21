@@ -42,7 +42,7 @@ A document's **AI %** is the share of its words in 120-word segments that a dete
 
 ## What this means for a rule
 
-- **A 30% cap punishes honest writers.** With the best detector we found, about 1 in 8 pre-ChatGPT theses would already be over the cap. For a faculty checking 5,000 theses a year, that is roughly **600 honest students** flagged (plausible range 300 to 1,160).
+- **A 30% cap punishes honest writers.** With the best detector we found, about 1 in 8 pre-ChatGPT passages of about 500 words is already over the cap. For 5,000 submissions of that length a year, that is roughly **600 honest writers** flagged (plausible range 300 to 1,160). We did not measure full-length theses; see Limitations.
 - **It punishes the AI use the same rules allow.** Grammar and wording polish more than triples the flag rate (12% → 42%). A rule that allows AI editing and also caps "AI %" contradicts itself.
 - **Raising the cap does not fix it cheaply.** For the best detector to flag at most 1 of our 57 human passages, the cap would have to be about 66%. At that cap it still flags 7% of polished text and misses 30% of fully AI-written text (exploratory; see `results/safe_cap.csv`).
 - **Even the good scores are only on our text.** At the segment level, the two best detectors separate human from fully AI-written text well (AUROC 0.92 and 0.82), but separate human from AI-polished text barely better than chance (0.60 and 0.61). Whether a polished document lands over the cap is close to a coin toss.
@@ -57,6 +57,8 @@ A document's **AI %** is the share of its words in 120-word segments that a dete
 
 - **These are free, open detectors.** We did not test Turnitin (which does not support Vietnamese), GPTZero, or domestic commercial checkers, because their terms or lack of an API did not allow automated testing. The kit accepts their scores by CSV, so anyone with a licence can add them. The rule-relevant question is the same for every tool: what share of honest documents it puts over the cap.
 - **57 passages is a pilot.** It is enough to show the problem (the lower bound of the best detector's false-flag rate is 6%), not to rank tools precisely.
+- **Passages are short.** A passage is about 500 words, or about five 120-word segments, so "above 30%" here means two or more flagged segments. A full thesis has a hundred or more segments, and its chance of landing over the cap could be higher or lower; this pilot does not measure it.
+- **Half the human set comes from tag pages.** 28 of the 57 passages come from `tailieu.vn/tag/...` pages, which list several documents, so a passage cut from one may join text from more than one document. The best detector put 2 of these 28 (7%) and 5 of the other 29 (17%) above the 30% cap; after polishing, 12 of 28 and 12 of 29.
 - **One AI wrote all variants.** Polished and generated text came from one frontier LLM with fixed prompts. Other models or prompts would give different numbers.
 - **Web text is not a thesis PDF.** Passages are web copies of theses and articles, cleaned automatically, so some contain site blurbs. Human authorship is established by date (captured 2014–2021), not by checking each author.
 - **Binoculars was calibrated on news.** Its failure here partly shows how a threshold set on one kind of text breaks on another, which is itself a warning for any tool calibrated on generic data.

@@ -56,6 +56,8 @@ def cmd_report(a):
 
 def cmd_calc(a):
     from .audit import wilson, expected_false_flags
+    if a.students < 0 or a.tested <= 0 or not 0 <= a.flagged <= a.tested:
+        sys.exit("calc: need --tested > 0, 0 <= --flagged <= --tested and --students >= 0")
     lo, hi = wilson(a.flagged, a.tested)
     rate = a.flagged / a.tested
     res = expected_false_flags(a.students, rate, lo, hi)

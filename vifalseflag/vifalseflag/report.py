@@ -12,7 +12,8 @@ def decide(rates: pd.DataFrame, cap: int = 30, h_max=0.02, p_max=0.10, g_min=0.5
     for det, g in rates.groupby("detector"):
         r = {c: g.loc[g.condition == c, f"over_{cap}"].iloc[0] for c in g.condition}
         H, P, G = r.get("H_human", float("nan")), r.get("P_ai_polished", float("nan")), r.get("G_ai_generated", float("nan"))
-        verdict = []
+        verdict = [f"not assessed: no {c} documents" for c, v in
+                   (("H_human", H), ("P_ai_polished", P), ("G_ai_generated", G)) if v != v]
         if G < g_min:
             verdict.append("not functional (misses most fully AI-written text)")
         if H > h_max:

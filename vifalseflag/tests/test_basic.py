@@ -31,3 +31,27 @@ def test_doc_ai_percent_word_weighted():
 def test_auroc():
     assert auroc([1, 2, 3], [0, 0]) == 1.0
     assert auroc([0], [0]) == 0.5
+
+
+def test_calc_rejects_bad_counts():
+    import pytest
+    from vifalseflag.cli import main
+    for args in (["--tested", "0", "--flagged", "0"], ["--tested", "5", "--flagged", "6"]):
+        with pytest.raises(SystemExit):
+            main(["calc", "--students", "100", *args])
+
+
+def test_calibrate_flags_at_most_fpr():
+    from vifalseflag.detectors import Binoculars
+    xs = [i / 120 for i in range(120)]
+    t = Binoculars.calibrate(xs, fpr=0.01)
+    assert sum(x < t for x in xs) == 1          # 1 of 120 <= 1%
+    assert Binoculars.calibrate([0.5, 0.6], fpr=0.01) == 0.5   # too few to flag any
+
+
+def test_decide_reports_missing_condition():
+    from vifalseflag.report import decide
+    pct = pd.DataFrame({"doc_id": ["a", "b"], "condition": ["H_human", "G_ai_generated"],
+                        "detector": ["d", "d"], "ai_percent": [0.0, 90.0]})
+    v = decide(rates_over_cap(pct)).verdict.iloc[0]
+    assert "P_ai_polished" in v and "within" not in v
