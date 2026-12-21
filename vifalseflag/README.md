@@ -6,6 +6,8 @@ ViFalseFlag là **bộ chuẩn (benchmark) và bộ công cụ kiểm định** 
 
 Trước ngày 30/6/2027, các trường đại học phải ban hành quy định sử dụng AI (Công văn 9164/BGDĐT-GDĐH). Một số dự thảo đã đặt trần 30%, đo bằng "phần mềm kiểm tra".
 
+> **Tình trạng: dừng ở bản v0.1 (12/2026).** Bản thí điểm này hiện không được phát triển tiếp. Nó chỉ thử các công cụ mở, miễn phí. Một lượt tìm kiếm (không đầy đủ) các quy định của trường đại học vào tháng 12/2026 cho thấy công cụ được nêu tên nhiều nhất là Turnitin, mà phần phát hiện AI của Turnitin không hỗ trợ tiếng Việt (không tạo báo cáo), và sản phẩm trong nước duy nhất tìm thấy có báo "tỉ lệ AI" là KiemTraTaiLieu.vn. Cả hai chưa được thử ở đây. Ai có tài khoản KiemTraTaiLieu.vn có thể thử theo mục "Scoring a commercial tool by hand" bên dưới; đó là bước tiếp theo có ích nhất.
+
 ### Kết quả v0.1 (thí điểm, 12/2026)
 
 6 công cụ phát hiện AI miễn phí hỗ trợ tiếng Việt, thử trên 57 đoạn luận văn, báo cáo và bài báo **viết trước khi có ChatGPT** (lưu trữ web 2014–2021):
@@ -88,6 +90,8 @@ v0.1 là bản thí điểm 57 đoạn văn bản (mỗi đoạn khoảng 500 t�
 **ViFalseFlag** is a **benchmark and audit kit** for "AI %" detectors on Vietnamese academic text. It answers the question a rule actually needs: **if we cap the AI share at X%, how many honest documents get flagged?**
 
 Vietnamese universities must publish AI-use rules by 30 June 2027. Some drafts cap the "AI share" of a submission at 30%, measured by "checking software".
+
+> **Status: frozen at v0.1 (December 2026).** This pilot is not being developed further for now. It covers free, open detectors only. A non-exhaustive search of university rules in December 2026 found Turnitin to be the tool named most often, although its AI detection does not support Vietnamese (no report is generated), and KiemTraTaiLieu.vn to be the one domestic product found that reports an "AI %". Neither was tested here. Scoring KiemTraTaiLieu.vn with the steps under "Scoring a commercial tool by hand" is the most useful next step for anyone with an account.
 
 ### v0.1 results (pilot, December 2026)
 
