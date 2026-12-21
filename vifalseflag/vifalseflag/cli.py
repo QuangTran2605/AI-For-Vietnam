@@ -35,8 +35,10 @@ def cmd_report(a):
     from .run import doc_ai_percent
     from .audit import rates_over_cap
     from .report import decide, segment_auroc, chart, safe_cap
-    seg = pd.read_parquet(a.seg)
-    pct = doc_ai_percent(seg)
+    if not a.seg and not a.csv_scores:
+        sys.exit("report: give --seg (from 'vifalseflag score'), --csv-scores, or both")
+    seg = pd.read_parquet(a.seg) if a.seg else None
+    pct = doc_ai_percent(seg) if seg is not None else pd.DataFrame(columns=["doc_id", "condition", "detector", "ai_percent"])
     for path in a.csv_scores or []:
         extra = _read(path)  # doc_id,condition,ai_percent[,detector]
         extra["detector"] = extra.get("detector", os.path.splitext(os.path.basename(path))[0])
@@ -48,7 +50,8 @@ def cmd_report(a):
     rates.to_csv(f"{a.out_dir}/rates_over_cap.csv", index=False)
     if {"H_human", "G_ai_generated"} <= set(pct.condition):
         decide(rates, cap=a.cap).to_csv(f"{a.out_dir}/verdicts.csv", index=False)
-        segment_auroc(seg).to_csv(f"{a.out_dir}/segment_auroc.csv", index=False)
+        if seg is not None:
+            segment_auroc(seg).to_csv(f"{a.out_dir}/segment_auroc.csv", index=False)
         safe_cap(pct).to_csv(f"{a.out_dir}/safe_cap.csv", index=False)
     chart(pct, f"{a.out_dir}/over_cap.png", cap=a.cap)
     print(rates.to_string(index=False))
@@ -83,7 +86,7 @@ def main(argv=None):
     s.add_argument("--only", default=None, help="comma-separated detector name filters")
     s.set_defaults(f=cmd_score)
     r = sp.add_parser("report", help="rates over cap, verdicts, chart")
-    r.add_argument("--seg", required=True); r.add_argument("--out-dir", default="results")
+    r.add_argument("--seg", default=None, help="segment scores from 'score' (optional with --csv-scores)"); r.add_argument("--out-dir", default="results")
     r.add_argument("--cap", type=int, default=30); r.add_argument("--caps", default="20,30,50")
     r.add_argument("--csv-scores", nargs="*", help="extra tools: CSV doc_id,condition,ai_percent")
     r.set_defaults(f=cmd_report)

@@ -55,3 +55,15 @@ def test_decide_reports_missing_condition():
                         "detector": ["d", "d"], "ai_percent": [0.0, 90.0]})
     v = decide(rates_over_cap(pct)).verdict.iloc[0]
     assert "P_ai_polished" in v and "within" not in v
+
+
+def test_report_from_csv_scores_only(tmp_path):
+    from vifalseflag.cli import main
+    rows = [(f"d{i}", c, v) for i in range(4) for c, v in
+            (("H_human", 10.0 * i), ("P_ai_polished", 40.0), ("G_ai_generated", 90.0))]
+    src = tmp_path / "my_tool.csv"
+    pd.DataFrame(rows, columns=["doc_id", "condition", "ai_percent"]).to_csv(src, index=False)
+    main(["report", "--out-dir", str(tmp_path / "out"), "--csv-scores", str(src)])
+    v = pd.read_csv(tmp_path / "out" / "verdicts.csv")
+    assert v.detector.iloc[0] == "my_tool" and v.human_over_cap.iloc[0] == 0.0
+    assert "allowed AI polishing" in v.verdict.iloc[0]
