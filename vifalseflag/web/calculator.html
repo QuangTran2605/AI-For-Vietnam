@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ViFalseFlag: máy tính số người bị nghi oan / wrongly-flagged calculator</title>
+<style>
+  :root { --ink:#1d2630; --muted:#5b6672; --line:#d9dee3; --bg:#fbfaf7; --accent:#c2410c; --ok:#2a9d8f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:720px; margin:0 auto; padding:32px 20px 48px; }
+  h1 { font-size:1.6rem; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 24px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:16px; }
+  label { display:block; font-weight:600; margin:14px 0 4px; }
+  label small { font-weight:400; color:var(--muted); display:block; }
+  input { width:100%; padding:10px 12px; font-size:1rem; border:1px solid var(--line); border-radius:8px; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .big { font-size:2.4rem; font-weight:700; color:var(--accent); line-height:1.1; }
+  .range { color:var(--muted); }
+  .lang { float:right; }
+  button.l { border:1px solid var(--line); background:#fff; border-radius:6px; padding:4px 10px; cursor:pointer; }
+  button.l[aria-pressed="true"] { background:var(--ink); color:#fff; }
+  .note { font-size:.9rem; color:var(--muted); }
+  [data-en] { display:none; } body.en [data-en] { display:revert; } body.en [data-vi] { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <div class="lang"><button class="l" id="bvi" aria-pressed="true">VI</button> <button class="l" id="ben" aria-pressed="false">EN</button></div>
+  <h1><span data-vi>Bao nhiêu người viết trung thực sẽ bị nghi oan?</span><span data-en>How many honest writers would be wrongly flagged?</span></h1>
+  <p class="sub"><span data-vi>Nhập kết quả kiểm định một công cụ "tỉ lệ AI" trên văn bản do người viết, và số bài nộp mỗi năm.</span><span data-en>Enter how an "AI %" tool did on human-written text, and how many submissions it will check each year.</span></p>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <label for="tested"><span data-vi>Số bài do người viết đã thử</span><span data-en>Human-written documents tested</span>
+          <small data-vi>ví dụ 57 bài luận văn trước 2022</small><small data-en>e.g. 57 pre-2022 thesis passages</small></label>
+        <input id="tested" type="number" min="1" value="57">
+      </div>
+      <div>
+        <label for="flagged"><span data-vi>Số bài bị chấm vượt ngưỡng</span><span data-en>Of those, flagged above the cap</span>
+          <small data-vi>ví dụ "tỉ lệ AI" &gt; 30%</small><small data-en>e.g. "AI %" above 30%</small></label>
+        <input id="flagged" type="number" min="0" value="10">
+      </div>
+    </div>
+    <label for="cohort"><span data-vi>Số bài nộp mỗi năm (khoá luận, luận văn, tiểu luận)</span><span data-en>Submissions checked per year (theses, essays)</span></label>
+    <input id="cohort" type="number" min="1" value="5000">
+  </div>
+
+  <div class="card" aria-live="polite">
+    <div class="big" id="out">–</div>
+    <div class="range" id="range"></div>
+    <p class="note" id="rate"></p>
+  </div>
+
+  <p class="note"><span data-vi>Khoảng tin cậy 95% theo phương pháp Wilson. Kết quả chỉ đúng với loại văn bản và công cụ đã thử. Công cụ này chạy hoàn toàn trên máy bạn, không gửi dữ liệu đi đâu.</span><span data-en>95% Wilson interval. Only valid for the kind of text and the tool you tested. Runs entirely in your browser; nothing is sent anywhere.</span></p>
+  <p class="note">ViFalseFlag · AI-For-Vietnam · MIT license</p>
+</main>
+<script>
+function wilson(k, n) {
+  const z = 1.96, p = k / n, d = 1 + z*z/n;
+  const c = (p + z*z/(2*n)) / d, h = z*Math.sqrt(p*(1-p)/n + z*z/(4*n*n)) / d;
+  return [Math.max(0, c-h), Math.min(1, c+h)];
+}
+const $ = id => document.getElementById(id);
+const fmt = x => Math.round(x).toLocaleString();
+function update() {
+  const n = +$('tested').value, k = +$('flagged').value, N = +$('cohort').value;
+  const en = document.body.classList.contains('en');
+  if (!(n > 0) || k < 0 || k > n || !(N > 0)) { $('out').textContent = '–'; $('range').textContent = ''; $('rate').textContent = ''; return; }
+  const [lo, hi] = wilson(k, n), p = k / n;
+  $('out').textContent = en ? `≈ ${fmt(N*p)} people` : `≈ ${fmt(N*p)} người`;
+  $('range').textContent = en ? `plausible range ${fmt(N*lo)} to ${fmt(N*hi)} per year` : `khoảng hợp lý ${fmt(N*lo)} đến ${fmt(N*hi)} người mỗi năm`;
+  $('rate').textContent = en ? `False-flag rate in your test: ${(100*p).toFixed(1)}% (95% CI ${(100*lo).toFixed(1)}–${(100*hi).toFixed(1)}%).`
+                             : `Tỉ lệ nghi oan trong lần thử: ${(100*p).toFixed(1)}% (KTC 95%: ${(100*lo).toFixed(1)}–${(100*hi).toFixed(1)}%).`;
+}
+['tested','flagged','cohort'].forEach(id => $(id).addEventListener('input', update));
+function setLang(en) { document.body.classList.toggle('en', en); document.documentElement.lang = en ? 'en' : 'vi';
+  $('ben').setAttribute('aria-pressed', en); $('bvi').setAttribute('aria-pressed', !en); update(); }
+$('ben').onclick = () => setLang(true); $('bvi').onclick = () => setLang(false);
+update();
+</script>
+</body>
+</html>

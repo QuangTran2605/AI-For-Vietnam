@@ -1,0 +1,154 @@
+# ViFalseFlag: máy dò AI nghi oan bao nhiêu bài viết tiếng Việt? / How often do AI detectors wrongly flag Vietnamese academic writing?
+
+Part of [AI-For-Vietnam](../README.md) · **Tiếng Việt** · [English below](#english)
+
+ViFalseFlag là **bộ chuẩn (benchmark) và bộ công cụ kiểm định** cho các công cụ đo "tỉ lệ AI" trên văn bản học thuật tiếng Việt. Nó trả lời đúng câu hỏi mà quy chế cần: **nếu đặt trần "tỉ lệ AI" X%, bao nhiêu bài do người viết sẽ bị nghi oan?**
+
+Trước ngày 30/6/2027, các trường đại học phải ban hành quy định sử dụng AI (Công văn 9164/BGDĐT-GDĐH). Một số dự thảo đã đặt trần 30%, đo bằng "phần mềm kiểm tra".
+
+### Kết quả v0.1 (thí điểm, 12/2026)
+
+6 công cụ phát hiện AI miễn phí hỗ trợ tiếng Việt, thử trên 57 đoạn luận văn, báo cáo và bài báo **viết trước khi có ChatGPT** (lưu trữ web 2014–2021):
+
+- Công cụ tốt nhất vẫn chấm **7/57 bài do người viết (12%) là "trên 30% AI"**. Với 5.000 khoá luận mỗi năm, đó là khoảng **600 sinh viên trung thực bị nghi oan**.
+- Khi chỉ nhờ AI **sửa chính tả và câu chữ** (việc nhiều quy định cho phép), tỉ lệ bị gắn cờ tăng lên **42%**.
+- Ba trong sáu công cụ gắn cờ **gần như mọi bài** do người viết.
+- Không công cụ nào đạt ngưỡng an toàn đặt trước (≤ 2% bài do người viết, ≤ 10% bài được AI biên tập).
+
+Chi tiết: [RESULTS.md](RESULTS.md) · Kế hoạch đăng ký trước: [PREREGISTRATION.md](PREREGISTRATION.md)
+
+![Tỉ lệ bài vượt trần 30%](results/over_cap.png)
+
+### Bảng xếp hạng v0.1
+
+Chỉ số chính: **tỉ lệ nghi oan ở trần 30%** trên bài do người viết (càng thấp càng tốt), kèm tỉ lệ bắt được bài do AI viết. Đạt chuẩn khi nghi oan ≤ 2% (người viết) và ≤ 10% (AI biên tập), đồng thời bắt được ≥ 50% bài AI viết.
+
+| Công cụ | Nghi oan: người viết | Nghi oan: AI biên tập | Bắt được: AI viết | Đạt? |
+|---|---|---|---|---|
+| phobert-large-vn | 12% | 42% | 100% | Không |
+| phobert-base-vn-news | 16% | 46% | 91% | Không |
+| xlmr-vn-4class | 84% | 86% | 88% | Không |
+| phobert-base-vn-a | 95% | 98% | 100% | Không |
+| xlmr-multilingual | 98% | 100% | 100% | Không |
+| binoculars-qwen0.5b | 0% | 4% | 11% | Không (gần như không phát hiện được AI) |
+
+Muốn thêm công cụ của bạn (kể cả công cụ thương mại)? Chạy bộ chuẩn và gửi tệp điểm `doc_id,condition,ai_percent` qua issue.
+
+### Dùng để làm gì (và không dùng để làm gì)
+
+ViFalseFlag **không chấm bài của sinh viên** và không thay thế công cụ phát hiện AI. Nó **kiểm tra chính công cụ đó**, dành cho người chọn công cụ và người soạn quy định:
+
+1. **Trước khi mua hay dùng một công cụ:** chạy nó trên luận văn cũ của trường (viết trước 2022) để biết tỉ lệ nghi oan thực tế, và đưa yêu cầu như "≤ 2% trên văn bản của chúng tôi" vào hợp đồng.
+2. **Khi soạn quy định theo Công văn 9164:** biết trần 30% có đứng vững không, và mỗi năm sẽ có khoảng bao nhiêu sinh viên trung thực bị gắn cờ.
+3. **Khi báo cáo lên Bộ:** Công văn 9164 yêu cầu rà soát các hệ thống AI dùng trong đánh giá và báo cáo chỉ số có minh chứng; báo cáo kiểm định là minh chứng đó.
+4. **Khi một sinh viên bị nghi:** hội đồng biết điểm "35% AI" của công cụ đó đáng tin đến đâu.
+5. **Sau mỗi lần công cụ cập nhật:** chạy lại mỗi học kỳ.
+
+Với các công cụ đã thử, điểm "tỉ lệ AI" chỉ nên là lý do để trao đổi với sinh viên, không bao giờ là bằng chứng.
+
+### Bộ công cụ làm được gì
+
+1. **Dựng lại bộ văn bản người viết** từ dữ liệu công khai FineWeb-2 (chỉ công bố mã định danh và đường dẫn, không công bố nguyên văn).
+2. **Tạo bản do AI biên tập và bản do AI viết** bằng bất kỳ mô hình nào, với lời nhắc cố định.
+3. **Chấm điểm** bằng các công cụ mở, hoặc **nhập điểm từ công cụ thương mại** qua tệp CSV (không tự động hoá trái điều khoản của nhà cung cấp).
+4. **Báo cáo theo đúng đơn vị của quy định**: bao nhiêu % bài vượt trần 20/30/50%, kèm khoảng tin cậy, kết luận đạt/không đạt, và mức trần cần thiết để gần như không nghi oan ai.
+5. **Máy tính số người bị nghi oan** chạy ngay trên trình duyệt: [web/calculator.html](web/calculator.html).
+
+Nhà trường có thể chạy cùng quy trình trên văn bản của chính mình (bài nộp trước 2022) để kiểm tra công cụ định mua.
+
+### Dùng thử
+
+```bash
+pip install -e .
+vifalseflag calc --students 5000 --flagged 7 --tested 57      # bao nhiêu người bị nghi oan?
+vifalseflag rebuild-corpus --manifest data/manifest.csv       # dựng lại 57 đoạn văn bản người viết
+vifalseflag score --docs my_docs.csv --out segments.parquet   # my_docs.csv: doc_id,condition,text
+vifalseflag report --seg segments.parquet --out-dir results --csv-scores my_tool.csv
+```
+
+`condition` nhận các giá trị `H_human`, `P_ai_polished`, `G_ai_generated`. Tệp CSV của công cụ khác cần các cột `doc_id,condition,ai_percent`.
+
+### Khuyến nghị cho người soạn quy định
+
+- Đừng dùng một con số "tỉ lệ AI" làm căn cứ kỷ luật. Nếu dùng, coi nó là tín hiệu để trao đổi, không phải bằng chứng.
+- Trước khi chọn công cụ, hãy chạy thử nó trên văn bản của chính trường mình viết trước 2022 và công bố tỉ lệ nghi oan.
+- Ưu tiên khai báo việc dùng AI và đánh giá quá trình (bản nháp, vấn đáp), như hướng dẫn của Bộ GD&ĐT cho phổ thông (Công văn 5588) đã gợi ý.
+
+### Giới hạn
+
+v0.1 là bản thí điểm 57 đoạn văn bản, chỉ với công cụ miễn phí; chưa thử Turnitin (không hỗ trợ tiếng Việt) hay phần mềm thương mại trong nước. Bản biên tập và bản viết mới do một mô hình AI tạo ra. Xem đầy đủ trong RESULTS.md.
+
+---
+
+<a id="english"></a>
+## English
+
+**ViFalseFlag** is a **benchmark and audit kit** for "AI %" detectors on Vietnamese academic text. It answers the question a rule actually needs: **if we cap the AI share at X%, how many honest documents get flagged?**
+
+Vietnamese universities must publish AI-use rules by 30 June 2027. Some drafts cap the "AI share" of a submission at 30%, measured by "checking software".
+
+### v0.1 results (pilot, December 2026)
+
+6 free detectors that claim Vietnamese support, run on 57 thesis, report and journal passages **written before ChatGPT** (web captures from 2014–2021):
+
+- The best detector still put **7 of 57 human passages (12%) above a 30% AI cap**. At 5,000 theses a year, that is about **600 honest students** flagged.
+- Asking an AI only to **fix grammar and wording**, a use many rules allow, raised that to **42%**.
+- Three of the six detectors flagged **almost every** human passage.
+- No detector met the limits fixed in advance (≤ 2% of human, ≤ 10% of AI-polished documents over the cap, while catching ≥ 50% of AI-written ones).
+
+Details in [RESULTS.md](RESULTS.md); the plan, frozen before scoring, in [PREREGISTRATION.md](PREREGISTRATION.md).
+
+### What it is for (and what it is not)
+
+ViFalseFlag **does not grade students' work** and is not another AI detector. It **tests the detector**, for the people who choose the tool and write the rule:
+
+1. **Before buying or adopting a detector:** run it on the university's own pre-2022 theses, get its real false-flag rate, and write a limit such as "≤ 2% on our text" into the contract.
+2. **When writing the rule required by Dispatch 9164:** see whether a 30% cap holds up and how many honest students it would flag each year.
+3. **When reporting to the Ministry:** Dispatch 9164 asks universities to review the AI systems used in assessment and report evidence; the audit report is that evidence.
+4. **When a student is accused:** the committee knows what a "35% AI" score from that tool is worth.
+5. **After each tool update:** re-run every semester.
+
+For the tools tested so far, an "AI %" score should only ever be a reason to talk with a student, never proof.
+
+### Benchmark design
+
+| Part | v0.1 |
+|---|---|
+| Human set (H) | 57 Vietnamese academic passages, avg. 517 words, Common Crawl 2014–2021 via FineWeb-2; ids, URLs and SHA-256 hashes in `data/manifest.csv` |
+| AI-polished (P) | each H passage polished with a fixed prompt (`vifalseflag/prompts.py`) |
+| AI-written (G) | same topic and length, written from the first sentence only |
+| Unit | document "AI %" = share of words in flagged 120-word segments |
+| Primary metric | **false-flag rate at a 30% cap** on H, with 95% Wilson interval |
+| Secondary | false-flag rate on P; share of G caught; 20% and 50% caps; the cap needed to flag ≤ 1 H document |
+| Pass | H ≤ 2%, P ≤ 10%, G ≥ 50% at the 30% cap |
+
+Leaderboard: see the table above. Submit a tool's document scores (`doc_id,condition,ai_percent`) through an issue.
+
+### Quick start
+
+```bash
+pip install -e .
+vifalseflag calc --students 5000 --flagged 7 --tested 57
+vifalseflag rebuild-corpus --manifest data/manifest.csv
+vifalseflag score --docs my_docs.csv --out segments.parquet
+vifalseflag report --seg segments.parquet --out-dir results --csv-scores my_tool.csv
+```
+
+Runs on a laptop CPU (about 1 hour for 171 documents and 6 detectors). Python ≥ 3.10.
+
+### Layout
+
+```
+vifalseflag/     the package (segmenting, detectors, scoring, statistics, report, CLI)
+data/            manifest of the 57 human passages (ids, URLs, crawl dates, SHA-256), no text
+results/         per-document AI % (no text), rates over caps, verdicts, chart
+scripts/         how the corpus was found in FineWeb-2
+web/             browser calculator
+tests/           unit tests (pytest)
+```
+
+### Data and licence
+
+Code: MIT (see the [repository licence](../LICENSE)). The human passages are third-party web text; we do not redistribute them. FineWeb-2 is released under ODC-By; copyright in page text stays with its authors. Results files contain scores only.
+
+This is an independent research prototype, not an official MOET tool. Issues and results from other tools are welcome.

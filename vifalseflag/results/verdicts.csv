@@ -1,0 +1,7 @@
+detector,human_over_cap,polished_over_cap,ai_over_cap,verdict
+binoculars-qwen0.5b,0.0,0.03508771929824561,0.10526315789473684,not functional (misses most fully AI-written text)
+phobert-base-vn-a,0.9473684210526315,0.9824561403508771,1.0,unsafe: flags honest human text; unsafe: flags allowed AI polishing
+phobert-base-vn-news,0.15789473684210525,0.45614035087719296,0.9122807017543859,unsafe: flags honest human text; unsafe: flags allowed AI polishing
+phobert-large-vn,0.12280701754385964,0.42105263157894735,1.0,unsafe: flags honest human text; unsafe: flags allowed AI polishing
+xlmr-multilingual,0.9824561403508771,1.0,1.0,unsafe: flags honest human text; unsafe: flags allowed AI polishing
+xlmr-vn-4class,0.8421052631578947,0.8596491228070176,0.8771929824561403,unsafe: flags honest human text; unsafe: flags allowed AI polishing

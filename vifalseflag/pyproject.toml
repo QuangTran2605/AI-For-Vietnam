@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vifalseflag"
+version = "0.1.0"
+description = "ViFalseFlag: benchmark of AI-% detector false flags on Vietnamese academic text"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+dependencies = ["pandas", "pyarrow", "numpy", "torch", "transformers", "pyvi", "huggingface_hub", "matplotlib"]
+
+[project.scripts]
+vifalseflag = "vifalseflag.cli:main"
+
+[tool.setuptools]
+packages = ["vifalseflag"]

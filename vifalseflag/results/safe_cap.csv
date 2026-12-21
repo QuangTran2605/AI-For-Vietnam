@@ -1,0 +1,7 @@
+detector,cap_needed,polished_flagged_at_cap,ai_caught_at_cap
+binoculars-qwen0.5b,25.40045766590389,0.08771929824561403,0.15789473684210525
+phobert-base-vn-a,100.0,0.0,0.0
+phobert-base-vn-news,64.53125,0.05263157894736842,0.5087719298245614
+phobert-large-vn,65.86102719033232,0.07017543859649122,0.7017543859649122
+xlmr-multilingual,100.0,0.0,0.0
+xlmr-vn-4class,100.0,0.0,0.0
